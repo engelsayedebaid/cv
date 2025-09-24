@@ -1,0 +1,332 @@
+'use client'
+
+import { useState, useRef } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'react-hot-toast'
+import { Priority, MaritalStatus, SkillLevel } from '@prisma/client'
+import { 
+  ArrowLeft, 
+  Upload, 
+  FileSpreadsheet, 
+  Eye, 
+  Download, 
+  AlertCircle, 
+  CheckCircle,
+  X,
+  Check
+} from 'lucide-react'
+
+export default function ImportAlQaeidPage() {
+  const router = useRouter()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+
+  const downloadAlQaeidTemplate = () => {
+    // Create comprehensive CSV template for Al-Qaeid format
+    const template = `الاسم الكامل,الاسم بالعربية,البريد الإلكتروني,رقم الهاتف,كود المرجع,الراتب الشهري,مدة العقد,المنصب,رقم الجواز,تاريخ إصدار الجواز,تاريخ انتهاء الجواز,مكان إصدار الجواز,الجنسية,الديانة,تاريخ الميلاد,مكان الميلاد,مكان السكن,الحالة الاجتماعية,عدد الأطفال,الوزن,الطول,لون البشرة,العمر,الإنجليزية,العربية,عناية الرضع,عناية الأطفال,تعليم الأطفال,عناية المعوقين,التنظيف,الغسيل,الكي,الطبخ العربي,الخياطة,القيادة,الأولوية,ملاحظات
+MEYRAMA MUSTEFA EDO,ميراما مصطفى إيدو,meyrama@example.com,+251912345678,EA125,1000 SAR,2 YEARS,عاملة منزلية,EP8746771,08 MAR 24,07 MAR 29,ADDIS ABABA,ETHIOPIAN,MUSLIM,12 SEP 01,GUNA,GUNA,SINGLE,0,54kg,158cm,BROWN,24,NO,NO,NO,WILLING,NO,NO,YES,YES,YES,WILLING,NO,NO,متوسطة,مرشحة ممتازة
+FATIMA ALI AHMED,فاطمة علي أحمد,fatima@example.com,+251923456789,EA126,1200 SAR,2 YEARS,مربية أطفال,EP8746772,15 JAN 24,14 JAN 29,ADDIS ABABA,ETHIOPIAN,MUSLIM,05 MAR 99,DIRE DAWA,DIRE DAWA,MARRIED,2,58kg,162cm,BROWN,25,WILLING,YES,YES,YES,YES,NO,YES,YES,YES,YES,NO,NO,عالية,خبرة في رعاية الأطفال`
+
+    const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' })
+    const link = document.createElement('a')
+    const url = URL.createObjectURL(blob)
+    link.setAttribute('href', url)
+    link.setAttribute('download', 'alqaeid_cv_template.csv')
+    link.style.visibility = 'hidden'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (file) {
+      setSelectedFile(file)
+    }
+  }
+
+  const handleDragOver = (event: React.DragEvent) => {
+    event.preventDefault()
+  }
+
+  const handleDrop = (event: React.DragEvent) => {
+    event.preventDefault()
+    const file = event.dataTransfer.files[0]
+    if (file) {
+      setSelectedFile(file)
+    }
+  }
+
+  const handleImport = async () => {
+    if (!selectedFile) {
+      toast.error('يرجى اختيار ملف أولاً')
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const formData = new FormData()
+      formData.append('file', selectedFile)
+      formData.append('action', 'import')
+      formData.append('template', 'alqaeid')
+
+      const response = await fetch('/api/cvs/import-alqaeid', {
+        method: 'POST',
+        body: formData,
+      })
+
+      const data = await response.json()
+
+      if (response.ok) {
+        toast.success(`تم استيراد ${data.imported} سيرة ذاتية بنجاح`)
+        router.push('/dashboard')
+      } else {
+        toast.error(data.error || 'فشل في استيراد السير الذاتية')
+      }
+    } catch (error) {
+      toast.error('حدث خطأ أثناء الاستيراد')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between py-4">
+            <div className="flex items-center">
+              <button
+                onClick={() => router.back()}
+                className="ml-4 p-2 text-gray-600 hover:text-gray-900 transition-colors"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <FileSpreadsheet className="h-6 w-6 text-blue-600 ml-3" />
+              <div>
+                <h1 className="text-xl font-semibold text-gray-900">استيراد قالب القعيد من Excel</h1>
+                <p className="text-sm text-gray-600">استيراد شامل لجميع حقول قالب شركة القعيد للاستقدام</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="space-y-8">
+          
+          {/* Instructions */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+            <h3 className="text-lg font-medium text-blue-900 mb-3">تعليمات الاستيراد - قالب القعيد</h3>
+            <ul className="space-y-2 text-sm text-blue-800">
+              <li className="flex items-center">
+                <CheckCircle className="h-4 w-4 text-blue-600 ml-2" />
+                يدعم النظام جميع حقول قالب شركة القعيد للاستقدام
+              </li>
+              <li className="flex items-center">
+                <CheckCircle className="h-4 w-4 text-blue-600 ml-2" />
+                يشمل: المعلومات الشخصية، جواز السفر، المهارات، الخبرة السابقة
+              </li>
+              <li className="flex items-center">
+                <CheckCircle className="h-4 w-4 text-blue-600 ml-2" />
+                القيم المقبولة للمهارات: YES, NO, WILLING
+              </li>
+              <li className="flex items-center">
+                <CheckCircle className="h-4 w-4 text-blue-600 ml-2" />
+                الحالة الاجتماعية: SINGLE, MARRIED, DIVORCED, WIDOWED
+              </li>
+              <li className="flex items-center">
+                <CheckCircle className="h-4 w-4 text-blue-600 ml-2" />
+                الأولوية: منخفضة، متوسطة، عالية، عاجلة
+              </li>
+            </ul>
+          </div>
+
+          {/* Template Download */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-medium text-gray-900">قالب Excel - نموذج القعيد</h3>
+              <button
+                onClick={downloadAlQaeidTemplate}
+                className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+              >
+                <Download className="h-4 w-4 ml-2" />
+                تحميل القالب الشامل
+              </button>
+            </div>
+            <p className="text-sm text-gray-600">
+              احصل على قالب Excel يحتوي على جميع الحقول المطلوبة لقالب شركة القعيد مع أمثلة على البيانات
+            </p>
+          </div>
+
+          {/* Sample Data Preview */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">نموذج البيانات المطلوبة</h3>
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-xs border border-gray-200">
+                <thead>
+                  <tr className="bg-gray-50">
+                    <th className="px-2 py-1 border text-right">الاسم الكامل</th>
+                    <th className="px-2 py-1 border text-right">كود المرجع</th>
+                    <th className="px-2 py-1 border text-right">الراتب</th>
+                    <th className="px-2 py-1 border text-right">الجنسية</th>
+                    <th className="px-2 py-1 border text-right">التنظيف</th>
+                    <th className="px-2 py-1 border text-right">الطبخ العربي</th>
+                    <th className="px-2 py-1 border text-right">عناية الأطفال</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="px-2 py-1 border">MEYRAMA MUSTEFA EDO</td>
+                    <td className="px-2 py-1 border">EA125</td>
+                    <td className="px-2 py-1 border">1000 SAR</td>
+                    <td className="px-2 py-1 border">ETHIOPIAN</td>
+                    <td className="px-2 py-1 border">YES</td>
+                    <td className="px-2 py-1 border">WILLING</td>
+                    <td className="px-2 py-1 border">WILLING</td>
+                  </tr>
+                  <tr>
+                    <td className="px-2 py-1 border">FATIMA ALI AHMED</td>
+                    <td className="px-2 py-1 border">EA126</td>
+                    <td className="px-2 py-1 border">1200 SAR</td>
+                    <td className="px-2 py-1 border">ETHIOPIAN</td>
+                    <td className="px-2 py-1 border">YES</td>
+                    <td className="px-2 py-1 border">YES</td>
+                    <td className="px-2 py-1 border">YES</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* File Upload */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">رفع ملف Excel</h3>
+            
+            <div
+              className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors"
+              onDragOver={handleDragOver}
+              onDrop={handleDrop}
+            >
+              <FileSpreadsheet className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+              <div className="space-y-2">
+                <p className="text-lg font-medium text-gray-900">
+                  اسحب وأفلت ملف Excel هنا
+                </p>
+                <p className="text-sm text-gray-500">أو</p>
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
+                >
+                  <Upload className="h-4 w-4 ml-2" />
+                  اختر ملف
+                </button>
+              </div>
+              <p className="text-xs text-gray-500 mt-2">
+                يدعم: .xlsx, .xls, .csv (حتى 10MB)
+              </p>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={handleFileSelect}
+              className="hidden"
+            />
+
+            {selectedFile && (
+              <div className="mt-4 p-4 bg-gray-50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <FileSpreadsheet className="h-5 w-5 text-green-600 ml-2" />
+                    <span className="text-sm font-medium text-gray-900">
+                      {selectedFile.name}
+                    </span>
+                    <span className="text-xs text-gray-500 mr-2">
+                      ({(selectedFile.size / 1024).toFixed(1)} KB)
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setSelectedFile(null)}
+                    className="text-red-600 hover:text-red-800"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Import Button */}
+          {selectedFile && (
+            <div className="flex justify-center">
+              <button
+                onClick={handleImport}
+                disabled={isLoading}
+                className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Check className="h-5 w-5 ml-2" />
+                {isLoading ? 'جاري الاستيراد...' : 'استيراد البيانات'}
+              </button>
+            </div>
+          )}
+
+          {/* Field Mapping Guide */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">دليل الحقول المطلوبة</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div>
+                <h4 className="font-medium text-gray-900 mb-2">المعلومات الأساسية:</h4>
+                <ul className="space-y-1 text-gray-600">
+                  <li>• الاسم الكامل (مطلوب)</li>
+                  <li>• الاسم بالعربية</li>
+                  <li>• البريد الإلكتروني</li>
+                  <li>• رقم الهاتف</li>
+                  <li>• كود المرجع</li>
+                  <li>• الراتب الشهري</li>
+                  <li>• مدة العقد</li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="font-medium text-gray-900 mb-2">بيانات جواز السفر:</h4>
+                <ul className="space-y-1 text-gray-600">
+                  <li>• رقم الجواز</li>
+                  <li>• تاريخ الإصدار</li>
+                  <li>• تاريخ الانتهاء</li>
+                  <li>• مكان الإصدار</li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="font-medium text-gray-900 mb-2">المعلومات الشخصية:</h4>
+                <ul className="space-y-1 text-gray-600">
+                  <li>• الجنسية</li>
+                  <li>• الديانة</li>
+                  <li>• تاريخ الميلاد</li>
+                  <li>• مكان الميلاد</li>
+                  <li>• الحالة الاجتماعية</li>
+                  <li>• عدد الأطفال</li>
+                  <li>• الوزن/الطول/العمر</li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="font-medium text-gray-900 mb-2">المهارات:</h4>
+                <ul className="space-y-1 text-gray-600">
+                  <li>• عناية الرضع</li>
+                  <li>• عناية الأطفال</li>
+                  <li>• التنظيف</li>
+                  <li>• الطبخ العربي</li>
+                  <li>• الغسيل والكي</li>
+                  <li>• القيادة</li>
+                  <li>• وغيرها...</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  )
+}
